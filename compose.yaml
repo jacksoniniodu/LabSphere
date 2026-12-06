@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: labsphere
+      POSTGRES_USER: labsphere
+      POSTGRES_PASSWORD: ${LAB_DB_PASSWORD:?Set LAB_DB_PASSWORD}
+    volumes:
+      - bookings:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U labsphere -d labsphere"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+  app:
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      LAB_DB_URL: jdbc:postgresql://db:5432/labsphere
+      LAB_DB_USER: labsphere
+      LAB_DB_PASSWORD: ${LAB_DB_PASSWORD}
+      LAB_RESEARCHER_PASSWORD: ${LAB_RESEARCHER_PASSWORD:?Set researcher password}
+      LAB_MANAGER_PASSWORD: ${LAB_MANAGER_PASSWORD:?Set manager password}
+      LAB_TECHNICIAN_PASSWORD: ${LAB_TECHNICIAN_PASSWORD:?Set technician password}
+      LAB_HTTPS: ${LAB_HTTPS:-false}
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+volumes:
+  bookings:

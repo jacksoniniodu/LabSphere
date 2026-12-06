@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {newDesk,change,project} from '../desk.mjs';
+test('Training, booking collisions, adjacent slots and maintenance',()=>{
+ const now=Date.parse('2026-01-01'),d=newDesk(now);
+ const act=(p,b)=>change(d,'/api/'+p,b,now);
+ const login=role=>act('login',{role});
+ login('researcher');
+ const request={equipmentId:2,startsAt:'2026-02-01T09:00:00Z',endsAt:'2026-02-01T10:00:00Z',purpose:'Material test'};
+ act('bookings',request);act('bookings',request);
+ act('bookings',{...request,startsAt:request.endsAt,endsAt:'2026-02-01T11:00:00Z'});
+ assert.throws(()=>act('bookings/1/decision',{decision:'approved'}),{status:403});
+ login('manager');
+ const approve=id=>act('bookings/'+id+'/decision',{decision:'approved'});
+ assert.throws(()=>approve(1),/Training/);
+ act('training',{equipmentId:2,validUntil:'2026-02-01'});
+ approve(1);assert.throws(()=>approve(2),/overlaps/);approve(3);
+ login('technician');act('equipment/2/maintenance',{active:true,note:'Calibrating'});
+ assert.ok(d.bookings.every(b=>b.status==='cancelled'));
+ login('researcher');assert.throws(()=>act('bookings',request),/maintenance/);
+ act('logout',{});assert.deepEqual(project(d,now).bookings,[]);
+});
