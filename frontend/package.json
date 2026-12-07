@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": {"build": "ngc -p tsconfig.json && node build.mjs"},
+  "scripts": {
+    "build": "ngc -p tsconfig.json && node build.mjs"
+  },
   "dependencies": {
     "@angular/common": "20.3.15",
     "@angular/core": "20.3.15",
@@ -16,6 +18,7 @@
     "@angular/compiler": "20.3.15",
     "@angular/compiler-cli": "20.3.15",
     "esbuild": "0.25.12",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "@babel/core": "7.28.3"
   }
 }
