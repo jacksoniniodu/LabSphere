@@ -55,6 +55,14 @@ class App {
     const res = await fetch('/api/desk', { cache: 'no-store' });
     if (!res.ok) throw Error('Could not load the booking desk.');
     const data: Desk = await res.json();
+    if (this.desk()?.role !== data.role) {
+      this.start = '';
+      this.end = '';
+      this.purpose = '';
+      this.valid = '';
+      this.notes = {};
+      this.unitId = 0;
+    }
     const available = data.equipment.filter((u) => data.role !== 'researcher' || !u.maintenance);
     if (!available.some((u) => u.id === this.unitId)) this.unitId = available[0]?.id ?? 0;
     this.desk.set(data);

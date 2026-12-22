@@ -67,7 +67,9 @@
       }
     </p>
   }
-  <p role="status" class="message">{{ message() }}</p>
+  @if (desk()?.role !== "researcher") {
+    <p role="status" class="message">{{ message() }}</p>
+  }
   @if (desk(); as d) {
     @if (d.role === "researcher") {
       <h2>Request lab time</h2>
@@ -99,6 +101,7 @@
           <span>No instruments are in service.</span>
         }
       </form>
+      <p role="status" class="message">{{ message() }}</p>
     }
     @if (d.role !== "guest") {
       <h2>Booking requests</h2>
