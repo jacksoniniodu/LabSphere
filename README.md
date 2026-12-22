@@ -22,8 +22,10 @@ Open http://localhost:8080. Each role uses its matching password from the local 
 
 ## Walk through a reservation
 
+Use **Cmd/Ctrl+K** or the search button to find an instrument, review requests or change roles in the demo. Times use the browser’s local time zone. Training expiry dates use UTC.
+
 1. Sign in as researcher, choose the fluorescence microscope, select a future interval and enter a purpose. The fixture includes training for this instrument.
-2. Switch to manager. Approve the request. Approval requires training valid through the end of the booking and a slot free of other approved reservations. Adjacent slots can be approved. To try another instrument, use **Researcher training** first.
+2. Switch to manager. In the shared installation, sign out and sign in with the manager password. Approve the request. Approval requires training valid through the end of the booking and a slot free of other approved reservations. Adjacent slots can be approved. To try another instrument, use **Researcher training** first.
 3. Switch to technician and take the instrument out of service. This cancels its pending and approved reservations that have not ended. Return it to service to accept new requests.
 
 The Docker installation uses Java 21, Spring Boot, Flyway and PostgreSQL with one named training record and one login per role. Concurrent approvals lock the relevant instrument before checking for overlaps.
@@ -32,10 +34,12 @@ The Docker installation uses Java 21, Spring Boot, Flyway and PostgreSQL with on
 
 The hosted edition uses the same Angular application with a Worker and D1 persistence. Each browser gets a separate demo workspace lasting 30 days. Select any role without a password to try a workflow. Role switching affects only that workspace. Updates use version-checked writes to prevent competing approvals from being committed against stale state. Clearing the workspace cookie starts a new demo.
 
-Build the hosted edition with Node 22.12+:
+The desk suggests a free hour starting from 9 am tomorrow and checks both pending and approved requests. The server checks training and conflicts again during approval.
+
+Build the hosted edition with Node 22.12+ and run the scheduling and Worker tests.
 
 ```sh
-(cd frontend && npm ci && npm run build)
+(cd frontend && npm ci && npm run build && node --experimental-strip-types --test schedule.test.mjs)
 (cd hosting-worker && npm ci && npm test && npm run build)
 ```
 
