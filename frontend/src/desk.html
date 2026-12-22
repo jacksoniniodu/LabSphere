@@ -1,0 +1,195 @@
+<header>
+  <span>
+    <img src="/mark.svg" width="28" height="28" alt="" />
+    LabSphere
+  </span>
+  <button (click)="refresh()" [disabled]="busy()">Refresh</button>
+</header>
+<main>
+  <div class="intro">
+    <div>
+      <h1>Equipment booking</h1>
+      <p>
+        @switch (desk()?.role) {
+          @case ("researcher") {
+            Choose an instrument and request a time slot. A manager reviews each request.
+          }
+          @case ("manager") {
+            Review requests and check training through the end of each booking.
+          }
+          @case ("technician") {
+            Taking an instrument offline cancels its current and upcoming bookings.
+          }
+          @default {
+            Check instrument availability and upcoming reservations.
+          }
+        }
+      </p>
+    </div>
+    @if (desk()?.role === "guest") {
+      <form ngNativeValidate (ngSubmit)="login()">
+        <label>
+          Role
+          <select name="role" [(ngModel)]="role">
+            <option>researcher</option>
+            <option>manager</option>
+            <option>technician</option>
+          </select>
+        </label>
+        @if (!desk()?.demoAccess) {
+          <label>
+            Password
+            <input
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              [(ngModel)]="password"
+              required
+            />
+          </label>
+        }
+        <button [disabled]="busy()">{{ desk()?.demoAccess ? "Enter demo" : "Sign in" }}</button>
+      </form>
+    } @else if (desk()) {
+      <div class="account">
+        <small>Signed in as</small>
+        <strong>{{ desk()?.role }}</strong>
+        <button (click)="act('/logout', {})" [disabled]="busy()">Sign out</button>
+      </div>
+    }
+  </div>
+  @if (desk()?.demoAccess) {
+    <p class="message">
+      @if (desk()?.role === "guest") {
+        To try a booking, enter as a researcher and choose the fluorescence microscope.
+      } @else {
+        Sign out to try a different role in this demo.
+      }
+    </p>
+  }
+  <p role="status" class="message">{{ message() }}</p>
+  @if (desk(); as d) {
+    @if (d.role === "researcher") {
+      <h2>Request lab time</h2>
+      <form ngNativeValidate class="panel" (ngSubmit)="reserve()">
+        <label>
+          Instrument
+          <select name="unit" [(ngModel)]="unitId">
+            @for (u of d.equipment; track u.id) {
+              <option [ngValue]="u.id" [disabled]="u.maintenance">
+                {{ u.name }}{{ u.maintenance ? " (maintenance)" : "" }}
+              </option>
+            }
+          </select>
+        </label>
+        <label>
+          Start (local)
+          <input required name="start" type="datetime-local" [(ngModel)]="start" />
+        </label>
+        <label>
+          End (local)
+          <input required name="end" type="datetime-local" [(ngModel)]="end" />
+        </label>
+        <label>
+          Purpose
+          <input required name="purpose" maxlength="500" [(ngModel)]="purpose" />
+        </label>
+        <button [disabled]="busy() || !unitId">Request booking</button>
+        @if (!unitId) {
+          <span>No instruments are in service.</span>
+        }
+      </form>
+    }
+    @if (d.role !== "guest") {
+      <h2>Booking requests</h2>
+      @for (b of d.bookings; track b.id) {
+        <div class="row" role="group" [attr.aria-label]="name(b.equipmentId) + ' · ' + b.purpose">
+          <div>
+            <strong>{{ name(b.equipmentId) }}</strong>
+            <p>{{ b.startsAt | date: "short" }} – {{ b.endsAt | date: "short" }} · {{ b.purpose }}</p>
+          </div>
+          <span>{{ b.status }}</span>
+          @if (d.role === "manager" && b.status === "pending") {
+            <button [disabled]="busy()" (click)="decision(b, 'approved')">Approve</button>
+            <button [disabled]="busy()" (click)="decision(b, 'declined')">Decline</button>
+          }
+        </div>
+      } @empty {
+        <p>No requests yet.</p>
+      }
+    }
+    @if (d.role === "manager") {
+      <h2>Researcher training</h2>
+      <form ngNativeValidate class="panel" (ngSubmit)="training()">
+        <label>
+          Instrument
+          <select name="unit" [(ngModel)]="unitId">
+            @for (u of d.equipment; track u.id) {
+              <option [ngValue]="u.id">{{ u.name }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Training valid through (UTC)
+          <input required type="date" name="valid" [(ngModel)]="valid" />
+        </label>
+        <button [disabled]="busy()">Save qualification</button>
+      </form>
+    }
+    @if (d.role !== "guest") {
+      <details>
+        <summary>Training record</summary>
+        @for (q of d.qualifications; track q.training) {
+          <p>{{ q.training }} · valid through {{ q.validUntil }} UTC</p>
+        }
+      </details>
+    }
+    <h2>Instruments</h2>
+    <section class="inventory" aria-label="Instruments">
+      @for (u of d.equipment; track u.id) {
+        <article>
+          <div>
+            <span class="state" [class.off]="u.maintenance">
+              {{ u.maintenance ? "Maintenance" : "In service" }}
+            </span>
+            <small>{{ u.category }}</small>
+            <h3>{{ u.name }}</h3>
+            <p>{{ u.description }}</p>
+          </div>
+          <dl>
+            <dt>Location</dt>
+            <dd>{{ u.location }}</dd>
+            <dt>Training required</dt>
+            <dd>{{ u.training }}</dd>
+          </dl>
+          @if (u.maintenance) {
+            <p class="note">{{ u.maintenanceNote }}</p>
+          }
+          @if (d.role === "technician") {
+            <form ngNativeValidate [attr.aria-label]="u.name" (ngSubmit)="maintenance(u)">
+              @if (!u.maintenance) {
+                <label>
+                  Maintenance note
+                  <input name="note" [(ngModel)]="notes[u.id]" maxlength="500" required />
+                </label>
+              }
+              <button [disabled]="busy()">
+                {{ u.maintenance ? "Return to service" : "Take out of service" }}
+              </button>
+            </form>
+          }
+        </article>
+      }
+    </section>
+    @if (d.role === "guest") {
+      <h2>Approved reservations</h2>
+      @for (b of d.occupancy; track $index) {
+        <div class="row">
+          {{ name(b.equipmentId) }} · {{ b.startsAt | date: "short" }} – {{ b.endsAt | date: "short" }}
+        </div>
+      } @empty {
+        <p>No upcoming reservations.</p>
+      }
+    }
+  }
+</main>
